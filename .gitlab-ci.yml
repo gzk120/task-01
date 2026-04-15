@@ -1,0 +1,68 @@
+stages:
+  - validate
+  - plan
+  - deploy
+
+variables:
+  TF_IN_AUTOMATION: "true"
+  TF_ROOT: "internal-terra-infra"
+
+terraform:fmt:
+  stage: validate
+  image: hashicorp/terraform:1.8.5
+  script:
+    - terraform -chdir="${TF_ROOT}" fmt -check -recursive
+
+terraform:validate:
+  stage: validate
+  image: hashicorp/terraform:1.8.5
+  script:
+    - terraform -chdir="${TF_ROOT}" init -backend=false
+    - terraform -chdir="${TF_ROOT}" validate
+
+ansible:lint:
+  stage: validate
+  image: cytopia/ansible-lint:latest
+  script:
+    - ansible-lint ansible/playbooks/*.yml
+
+kubernetes:validate:
+  stage: validate
+  image: ghcr.io/yannh/kubeconform:latest
+  script:
+    - find internal-gitops -type f \( -name '*.yaml' -o -name '*.yml' \) -print0 | xargs -0 kubeconform -strict -ignore-missing-schemas -summary
+
+terraform:plan:
+  stage: plan
+  image: hashicorp/terraform:1.8.5
+  script:
+    - terraform -chdir="${TF_ROOT}" init
+    - terraform -chdir="${TF_ROOT}" plan -out=tfplan
+  artifacts:
+    paths:
+      - ${TF_ROOT}/tfplan
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_MERGE_REQUEST_ID'
+
+terraform:apply:
+  stage: deploy
+  image: hashicorp/terraform:1.8.5
+  script:
+    - terraform -chdir="${TF_ROOT}" init
+    - terraform -chdir="${TF_ROOT}" apply -auto-approve tfplan
+  when: manual
+  only:
+    - main
+
+argocd:sync:
+  stage: deploy
+  image: argoproj/argocd:latest
+  script:
+    - argocd app sync platform-monitoring --grpc-web
+    - argocd app wait platform-monitoring --sync --health --operation --timeout 600 --grpc-web
+    - argocd app sync applications --grpc-web
+    - argocd app wait applications --sync --health --operation --timeout 600 --grpc-web
+  when: manual
+  only:
+    - main

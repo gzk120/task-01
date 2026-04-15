@@ -1,0 +1,28 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: media-download
+  namespace: imago-download
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt
+    # Large files — increase body size and timeouts
+    nginx.ingress.kubernetes.io/proxy-body-size: "500m"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "120"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "120"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - download.imago.com
+      secretName: media-download-tls
+  rules:
+    - host: download.imago.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: media-download
+                port:
+                  name: http

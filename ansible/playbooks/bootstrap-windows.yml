@@ -1,0 +1,31 @@
+---
+- name: Apply Windows baseline to legacy hosts
+  hosts: legacy_windows
+  gather_facts: false
+
+  tasks:
+    - name: Install critical and security updates
+      ansible.windows.win_updates:
+        category_names:
+          - CriticalUpdates
+          - SecurityUpdates
+        reboot: true
+
+    - name: Install windows_exporter
+      ansible.windows.win_package:
+        path: "{{ windows_exporter_msi_url }}"
+        product_id: windows_exporter
+        arguments: 'ENABLED_COLLECTORS=cpu,cs,logical_disk,memory,net,os,service'
+        state: present
+
+    - name: Ensure windows_exporter service is started
+      ansible.windows.win_service:
+        name: windows_exporter
+        start_mode: auto
+        state: started
+
+    - name: Ensure WinRM service is running
+      ansible.windows.win_service:
+        name: WinRM
+        start_mode: auto
+        state: started

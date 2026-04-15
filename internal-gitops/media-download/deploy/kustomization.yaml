@@ -1,0 +1,27 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: imago-download
+
+resources:
+  - ../../base
+  - ingress.yaml
+  - pdb.yaml
+  - networkpolicy.yaml
+  - servicemonitor.yaml
+
+images:
+  - name: registry.imago.internal/imago/media-download
+    newTag: "2026.04.14"
+
+patches:
+  - target:
+      kind: Deployment
+      name: media-download
+    patch: |-
+      - op: replace
+        path: /spec/replicas
+        value: 3
+      - op: replace
+        path: /spec/template/spec/containers/0/env/0/value
+        value: http://10.0.5.10:8080

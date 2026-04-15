@@ -1,0 +1,20 @@
+timezone: Europe/Berlin
+
+linux_common_packages:
+  - curl
+  - git
+  - jq
+  - rsync
+  - unzip
+  - vim
+  - chrony
+  - fail2ban
+
+node_exporter_service_name: node_exporter
+promtail_service_name: promtail
+
+windows_exporter_msi_url: "https://artifacts.internal.example/imago/windows_exporter-0.27.0-amd64.msi"
+windows_exporter_install_dir: "C:\\Program Files\\windows_exporter"
+
+admin_ssh_keys:
+  - "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMAGOExampleKeyReplaceMe ops@laptop"

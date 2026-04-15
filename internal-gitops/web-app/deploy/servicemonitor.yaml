@@ -1,0 +1,16 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: web-app
+  namespace: imago-web
+  labels:
+    app.kubernetes.io/name: web-app
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: web-app
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 30s
+      scrapeTimeout: 10s

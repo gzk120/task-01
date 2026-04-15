@@ -1,0 +1,56 @@
+---
+- name: Apply Linux baseline to managed hosts
+  hosts: linux_hosts
+  become: true
+  gather_facts: true
+
+  tasks:
+    - name: Ensure baseline packages are installed
+      ansible.builtin.package:
+        name: "{{ linux_common_packages }}"
+        state: present
+
+    - name: Set system timezone
+      community.general.timezone:
+        name: "{{ timezone }}"
+
+    - name: Ensure journald keeps logs across reboots
+      ansible.builtin.lineinfile:
+        path: /etc/systemd/journald.conf
+        regexp: "^#?Storage="
+        line: "Storage=persistent"
+      notify: restart journald
+
+    - name: Create admin SSH key file
+      ansible.posix.authorized_key:
+        user: "{{ ansible_user }}"
+        key: "{{ item }}"
+        state: present
+      loop: "{{ admin_ssh_keys }}"
+
+    - name: Ensure time sync service is enabled
+      ansible.builtin.service:
+        name: chronyd
+        state: started
+        enabled: true
+      failed_when: false
+
+    - name: Ensure node exporter is enabled
+      ansible.builtin.service:
+        name: "{{ node_exporter_service_name }}"
+        state: started
+        enabled: true
+      failed_when: false
+
+    - name: Ensure promtail is enabled
+      ansible.builtin.service:
+        name: "{{ promtail_service_name }}"
+        state: started
+        enabled: true
+      failed_when: false
+
+  handlers:
+    - name: restart journald
+      ansible.builtin.service:
+        name: systemd-journald
+        state: restarted
